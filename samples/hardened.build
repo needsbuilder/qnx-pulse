@@ -1,0 +1,69 @@
+# Hardened QNX SDP 8.0 Image Filesystem (IFS) buildfile for QEMU virt-7.2 (aarch64le)
+# Designed for deterministic boot, least-privilege service execution, and instrumented
+# tracelogger (.kev) + slogger2 observability.
+#
+# Build with QNX SDP 8.0:
+#   mkifs -v images/qnx8-qemu-aarch64.build build/qnx8-qemu-aarch64.ifs
+
+[virtual=aarch64le,raw]
+[search=${QNX_TARGET}/aarch64le/boot/sys:${QNX_TARGET}/aarch64le/bin:${QNX_TARGET}/aarch64le/sbin:${QNX_TARGET}/aarch64le/usr/bin:${QNX_TARGET}/aarch64le/lib:build-aarch64le]
+boot = {
+    startup-qemu-virt -D pl011.0x09000000
+    PATH=/proc/boot procnto-smp-instr -v -ae
+}
+
+[+script] startup-script = {
+    PATH=/proc/boot:/bin:/sbin:/usr/bin:/usr/sbin
+    LD_LIBRARY_PATH=/proc/boot:/lib:/usr/lib:/lib/dll
+    SYSNAME=nto
+
+    # 1. Start structured system logger first and block until ready
+    slogger2 -U 21:21 -l /tmp/slog2
+    waitfor /dev/slog2 4
+
+    # 2. Start ARM PL011 UART console driver and synchronize
+    devc-serpl011 -e -F -S -b115200 0x09000000^0,33
+    waitfor /dev/ser1 4
+    reopen /dev/ser1
+
+    # 3. Start QNX 8.0 FreeBSD-based io-sock networking stack
+    io-sock -m pci -d vtnet
+    waitfor /dev/socket 4
+
+    # 4. Bounded kernel trace capture (10 s max, 64 ring buffers)
+    tracelogger -s 10 -n 64 -f /tmp/qnx8_sensor_capture.kev &
+
+    # 5. Launch QNX 8.0 sensor services with dropped privileges (uid=1000, gid=1000)
+    on -u 1000:1000 sensor_server &
+    waitfor /dev/name/local/qnx_pulse/sensor_hub 4
+
+    on -u 1000:1000 priority_inversion_demo --prio-inherit
+    on -u 1000:1000 sensor_client
+
+    # Interactive console shell on serial UART
+    [+session] ksh &
+}
+
+[type=link] /bin/sh=/proc/boot/ksh
+[type=link] /usr/lib/ldqnx-64.so.2=/proc/boot/libc.so.6
+
+[uid=0 gid=0 perms=0444]
+libc.so.6
+libslog2.so.1
+libsecpol.so.1
+libsocket.so.3
+
+[uid=0 gid=0 perms=0555]
+ksh
+on
+pidin
+slog2info
+slogger2
+tracelogger
+devc-serpl011
+io-sock
+
+[uid=1000 gid=1000 perms=0555]
+sensor_server
+sensor_client
+priority_inversion_demo

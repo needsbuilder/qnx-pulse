@@ -1,0 +1,14 @@
+Dec 09 01:00:00.000 sensor_hub.1001             5   100 QNX 8.0 sensor_server initialized chid=1 name=/dev/name/local/qnx_pulse/sensor_hub
+Dec 09 01:00:00.002 io_sock.412                 5   200 io-sock FreeBSD stack attached vtnet0 link UP 1000Mbps
+Dec 09 01:00:00.005 lidar_ctrl.1002             5   101 SCHED_FIFO control loop started prio=45 period=5000us
+Dec 09 01:00:00.015 sensor_hub.1001             6   102 Calibration frame synced samples=32
+Dec 09 01:00:00.036 lidar_ctrl.1002             3   301 Mutex 0x0042 contention detected wait_us=2850 prio_inherit=OFF
+Dec 09 01:00:00.038 lidar_ctrl.1002             2   302 IPC MsgSend chid=1 exceeded budget rtt_us=1180 budget_us=250
+Dec 09 01:00:00.038 lidar_ctrl.1002             2   303 Periodic deadline overrun cycle=7 delta_us=7890 nominal_us=5000
+Dec 09 01:00:00.045 telemetry_M.1002            4   210 Telemetry ring buffer flush pages=16 dropped=0
+Dec 09 01:00:00.060 sensor_hub.1001             5   104 Health heartbeat OK active_clients=2
+Dec 09 01:00:00.081 lidar_ctrl.1002             3   301 Mutex 0x0042 contention detected wait_us=2180 prio_inherit=OFF
+Dec 09 01:00:00.083 lidar_ctrl.1002             2   302 IPC MsgSend chid=1 exceeded budget rtt_us=1180 budget_us=250
+Dec 09 01:00:00.083 lidar_ctrl.1002             1   304 Safety watchdog warning: 2 consecutive deadline violations in 100ms window
+Dec 09 01:00:00.095 sensor_hub.1001             5   105 Recovered nominal IPC latency p50=55us
+Dec 09 01:00:00.115 tracelogger.808             5   900 Ring buffer flushed cleanly to /tmp/qnx8_sensor_capture.kev

@@ -1,0 +1,25 @@
+# Reproducible host environment for QNX Pulse CLI, QEMU aarch64, and optional QNX SDP 8.0 mount.
+# Usage:
+#   docker build -f target/qnx8_sensor_hub/scripts/Dockerfile.qnx-host -t qnx-pulse-host .
+#   docker run --rm -it -v "$PWD:/workspace" -v "$QNX_SDP_ROOT:/opt/qnx800:ro" qnx-pulse-host
+
+FROM python:3.12-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    cmake \
+    make \
+    git \
+    qemu-system-arm \
+    ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /workspace
+COPY pyproject.toml README.md LICENSE ./
+COPY qnx_pulse ./qnx_pulse
+
+RUN pip install --no-cache-dir setuptools && pip install --no-cache-dir --no-build-isolation -e .
+
+ENV QNX_HOST=/opt/qnx800/host/linux/x86_64
+ENV QNX_TARGET=/opt/qnx800/target/qnx
+
+CMD ["qnx-pulse", "--help"]

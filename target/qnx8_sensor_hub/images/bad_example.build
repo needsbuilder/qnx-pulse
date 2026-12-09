@@ -1,0 +1,43 @@
+# Deliberately flawed QNX 8.0 mkifs buildfile for QNX Pulse security and determinism demo.
+# Run: qnx-pulse lint-ifs target/qnx8_sensor_hub/images/bad_example.build
+
+[image=0x40080000]
+boot = {
+    startup-qemu-virt -v
+    PATH=/proc/boot procnto-smp -v
+}
+
+[+script] startup-script = {
+    # Driver started before slogger2 and without waitfor
+    devc-serpl011 -e -F -S -b115200 0x09000000^0,33
+    reopen /dev/ser1
+
+    # Legacy QNX 7.1 io-pkt networking stack (deprecated in QNX 8.0)
+    io-pkt-v6-hc -d virtio
+
+    # Unauthenticated remote debug daemon exposed on network
+    qconn
+
+    # Unbounded tracelogger with no -n/-s/-M limit
+    tracelogger -f /tmp/unbounded.kev &
+
+    # Application services running as root (uid=0) without 'on -u'
+    sensor_server &
+    sensor_client
+}
+
+[type=link] /bin/sh=/proc/boot/ksh
+[type=link] /usr/lib/ldqnx-64.so.2=/proc/boot/libc.so.6
+
+[perms=0777]
+libc.so.6
+libslog2.so.1
+
+[uid=0 gid=0 perms=4755]
+ksh
+devc-serpl011
+io-pkt-v6-hc
+qconn
+tracelogger
+sensor_server
+sensor_client
