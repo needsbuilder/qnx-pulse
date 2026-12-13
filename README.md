@@ -79,6 +79,25 @@ mkifs -v images/qnx8-qemu-aarch64.build build/qnx8-qemu-aarch64.ifs
 ./scripts/run_qemu_aarch64.sh build/qnx8-qemu-aarch64.ifs
 ```
 
+### Capturing a real on-target trace from QEMU
+
+The IFS image records a 10 s `tracelogger` capture to `/tmp` (backed by `/dev/shmem`) while the sensor services run. To analyze that real capture on the host:
+
+```bash
+# Host: boot with the serial console also saved to a file
+QNX_PULSE_CONSOLE_LOG=build/console.log ./scripts/run_qemu_aarch64.sh build/qnx8-qemu-aarch64.ifs
+
+# Target shell (after the 10 s capture finishes)
+uname -a
+pidin | grep sensor
+qnx-pulse-dump          # prints traceprinter + slog2info output between markers
+
+# Host: exit QEMU with Ctrl-A X, then pull the dumps out of the console log
+./scripts/extract_capture.sh build/console.log build
+qnx-pulse analyze-kev build/target_capture.txt
+qnx-pulse analyze-slog2 build/target_slog2info.log --kev build/target_capture.txt
+```
+
 ---
 
 ## Running Automated Tests

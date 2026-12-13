@@ -32,6 +32,7 @@ boot = {
 
     # 4. Bounded kernel trace capture (10 s max, 64 ring buffers)
     tracelogger -s 10 -n 64 -f /tmp/qnx8_sensor_capture.kev &
+    sleep 1
 
     # 5. Launch QNX 8.0 sensor services with dropped privileges (uid=1000, gid=1000)
     on -u 1000:1000 sensor_server &
@@ -45,6 +46,8 @@ boot = {
 }
 
 [type=link] /bin/sh=/proc/boot/ksh
+# /tmp is backed by shared memory so slogger2 and tracelogger can write there
+[type=link] /tmp=/dev/shmem
 [type=link] /usr/lib/ldqnx-64.so.2=/proc/boot/libc.so.6
 
 [uid=0 gid=0 perms=0444]
@@ -52,6 +55,9 @@ libc.so.6
 libslog2.so.1
 libsecpol.so.1
 libsocket.so.3
+# traceprinter decodes .kev captures; slog2info parses slogger2 buffers
+libtraceparser.so.1
+libslog2parse.so.1
 
 [uid=0 gid=0 perms=0555]
 ksh
@@ -60,6 +66,11 @@ pidin
 slog2info
 slogger2
 tracelogger
+traceprinter
+uname
+ls
+cat
+sleep
 devc-serpl011
 io-sock
 
@@ -67,3 +78,15 @@ io-sock
 sensor_server
 sensor_client
 priority_inversion_demo
+
+# Dump the on-target capture to the serial console between markers so the
+# host can pull it out of QEMU with scripts/extract_capture.sh.
+[uid=0 gid=0 perms=0555] qnx-pulse-dump = {
+#!/bin/sh
+echo "=== QNX_PULSE_TRACE_BEGIN ==="
+traceprinter -f /tmp/qnx8_sensor_capture.kev
+echo "=== QNX_PULSE_TRACE_END ==="
+echo "=== QNX_PULSE_SLOG2_BEGIN ==="
+slog2info
+echo "=== QNX_PULSE_SLOG2_END ==="
+}
