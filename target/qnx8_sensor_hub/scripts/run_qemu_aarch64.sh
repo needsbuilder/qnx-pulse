@@ -16,13 +16,22 @@ if [[ ! -f "${IFS_IMAGE}" ]]; then
   exit 1
 fi
 
+# Set QNX_PULSE_CONSOLE_LOG=path to also save the serial console to a file,
+# e.g. QNX_PULSE_CONSOLE_LOG=build/console.log, then run scripts/extract_capture.sh.
+if [[ -n "${QNX_PULSE_CONSOLE_LOG:-}" ]]; then
+  SERIAL_ARGS=(-chardev "stdio,id=con0,mux=on,logfile=${QNX_PULSE_CONSOLE_LOG}"
+               -serial chardev:con0 -mon chardev=con0)
+else
+  SERIAL_ARGS=(-serial mon:stdio)
+fi
+
 exec qemu-system-aarch64 \
   -M virt-7.2,gic-version=2 \
   -cpu cortex-a57 \
   -smp 2 \
   -m 1024M \
   -nographic \
-  -serial mon:stdio \
+  "${SERIAL_ARGS[@]}" \
   -netdev user,id=net0,hostfwd=tcp::2222-:22 \
   -device virtio-net-pci,netdev=net0 \
   -kernel "${IFS_IMAGE}"
